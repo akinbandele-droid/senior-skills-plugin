@@ -1,0 +1,60 @@
+{
+  "description": "chat-memory: archive every session and recall recent ones at startup. model-router: classify each prompt and hint which model tier should do the work.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/model-router/scripts/route.py\" hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/model-router/scripts/route.py\" hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionStart || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionStart",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event Stop || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event Stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event PreCompact || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event PreCompact",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionEnd || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionEnd",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

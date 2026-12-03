@@ -1,11 +1,13 @@
 # Senior Skills — Claude Code plugin
 
-A single installable plugin bundling **25 senior-level, cross-linked skills** that cover the
-full lifecycle of designing, building, shipping, securing, and verifying software and data.
+A single installable plugin bundling **27 senior-level, cross-linked skills** that cover the
+full lifecycle of designing, building, shipping, securing, and verifying software and data —
+plus **persistent chat memory**, so Claude can recall and resume any past session, and
+**automatic model routing**, so each task runs on the best-suited (and cheapest adequate) model.
 
 This repository is also a **plugin marketplace** (one plugin: `senior-skills`).
 
-## What's inside (25 skills)
+## What's inside (27 skills)
 
 **Build & engineer:** `software-engineering` · `data-engineering` · `data-analyst` · `ai-engineering`
 **Databases:** `database-design` · `sql-development` · `database-administration` · `database-security`
@@ -13,10 +15,21 @@ This repository is also a **plugin marketplace** (one plugin: `senior-skills`).
 **Ship & operate:** `devops-infra` · `cloud-security`
 **Quality & docs:** `qa-testing` · `advanced-software-testing` · `technical-writing`
 **Secure, defend & govern:** `security-review` · `cyber-security-analyst` · `grc-analyst` · `incident-response` · `osint-recon` · `pentest` · `web-pentest` · `api-pentest` · `mobile-pentest`
+**Memory, continuity & efficiency:** `chat-memory` · `model-router`
 
 Each skill is a lean `SKILL.md` (core workflow + principles) plus `references/*.md` loaded on
 demand. They auto-trigger when a task matches, or you can invoke one with `/<skill-name>`.
 See `plugins/senior-skills/README.md` for the full index and how they fit together.
+
+> `chat-memory` ships **hooks** (`plugins/senior-skills/hooks/hooks.json`) that archive every
+> Claude Code session to `~/.claude/chat-memory/` automatically (needs Python 3.8+). After
+> installing, run its `import` command once to capture existing sessions — see
+> `plugins/senior-skills/skills/chat-memory/references/setup-and-sync.md`.
+>
+> `model-router` ships **four subagents** (`plugins/senior-skills/agents/`: `quick-worker` = Haiku,
+> `standard-worker` = Sonnet, `deep-reasoner` = Opus, `frontier-reasoner` = Fable) and a prompt
+> hook that suggests which tier should handle each request. Tip: set `"model": "opusplan"` in
+> settings. See `plugins/senior-skills/skills/model-router/references/setup-and-tuning.md`.
 
 > The security-testing skills (`pentest`, `web-pentest`, `api-pentest`, `mobile-pentest`,
 > `osint-recon`) are **authorization-gated**: they require confirmed authorization and an agreed
@@ -65,7 +78,10 @@ senior-skills-plugin/
 │   └── senior-skills/
 │       ├── .claude-plugin/
 │       │   └── plugin.json        # plugin manifest
-│       ├── skills/                # the 24 skill folders (SKILL.md + references/)
+│       ├── agents/                # model-router's tiered subagents (haiku/sonnet/opus/fable)
+│       ├── hooks/
+│       │   └── hooks.json         # chat-memory + model-router hooks (auto-enabled with the plugin)
+│       ├── skills/                # the 27 skill folders (SKILL.md + references/ [+ scripts/])
 │       └── README.md              # full skills index & how they fit together
 └── README.md                      # this file
 ```
