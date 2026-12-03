@@ -63,6 +63,22 @@ def projects_dir() -> Path:
     return claude_home() / "projects"
 
 
+def io_path(path) -> Path:
+    """Path to hand to open/stat/copy. On Windows, Claude Code's project folder names can push a transcript
+    past the 260-character MAX_PATH limit (deep working folders); unless the LongPathsEnabled policy is on,
+    those files then fail with WinError 3. The extended-length prefix (\\\\?\\) lifts the limit. Paths shown
+    to the user and stored in the index stay in the normal form."""
+    p = str(path)
+    if os.name != "nt" or p.startswith("\\\\?\\"):
+        return Path(p)
+    full = os.path.abspath(p)
+    if len(full) < 240:
+        return Path(p)
+    if full.startswith("\\\\"):  # UNC share: \\server\share\... -> \\?\UNC\server\share\...
+        return Path("\\\\?\\UNC\\" + full[2:])
+    return Path("\\\\?\\" + full)
+
+
 def project_slug(cwd: str) -> str:
     """Claude Code's folder name for a working directory under ~/.claude/projects."""
     return re.sub(r"[^A-Za-z0-9]", "-", cwd or "")
@@ -204,7 +220,7 @@ def parse_transcript(path: Path) -> dict:
     }
     files_touched, commands = [], []
 
-    with open(path, encoding="utf-8", errors="replace") as fh:
+    with open(io_path(path), encoding="utf-8", errors="replace") as fh:
         for line in fh:
             line = line.strip()
             if not line:
@@ -339,7 +355,7 @@ def fmt_ts(ts: str) -> str:
 
 
 def _signature(path: Path) -> str:
-    st = path.stat()
+    st = io_path(path).stat()
     return "%d:%d" % (st.st_size, int(st.st_mtime))
 
 
@@ -363,8 +379,8 @@ def archive_transcript(root: Path, transcript: Path, force: bool = False) -> tup
     sdir.mkdir(parents=True, exist_ok=True)
     if env_flag("CHAT_MEMORY_KEEP_RAW", True):
         try:
-            if transcript.resolve() != (sdir / "transcript.jsonl").resolve():
-                shutil.copy2(transcript, sdir / "transcript.jsonl")
+            if io_path(transcript).resolve() != io_path(sdir / "transcript.jsonl").resolve():
+                shutil.copy2(io_path(transcript), io_path(sdir / "transcript.jsonl"))
         except OSError:
             pass
     atomic_write(sdir / "conversation.md", render_markdown(parsed))
@@ -401,7 +417,7 @@ def iter_project_transcripts(project_filter: str = None):
 def current_session_transcript(cwd: str = None):
     cwd = cwd or os.getcwd()
     proj = projects_dir() / project_slug(cwd)
-    files = sorted(proj.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True) if proj.exists() else []
+    files = sorted(proj.glob("*.jsonl"), key=lambda p: io_path(p).stat().st_mtime, reverse=True) if proj.exists() else []
     return files[0] if files else None
 
 
@@ -489,7 +505,7 @@ def cmd_hook(args):
         if event == "SessionStart":
             _backfill_project(root, data.get("cwd") or os.getcwd(), budget=float(os.environ.get("CHAT_MEMORY_BACKFILL_SECONDS", "4")))
             print(startup_context(root, data))
-        elif tpath and Path(tpath).exists():
+        elif tpath and io_path(tpath).exists():
             archive_transcript(root, Path(tpath))
             _maybe_autosync(root, event)
     except Exception as exc:  # pragma: no cover - defensive
@@ -726,7 +742,7 @@ def _print_brief(sid, e, sdir, n_turns, resume):
         print("* In this chat: carry on from the brief above (state where things stood, then the next step).")
         print("* Native resume with full original context: run `/resume` in Claude Code and pick it, or start")
         print("  `claude --resume %s` from %s" % (sid, e.get("cwd", "the original project folder")))
-        if not native.exists():
+        if not io_path(native).exists():
             print("  (Claude Code has already deleted its own copy — first run: restore %s)" % sid[:8])
         print("* Full transcript: %s" % (sdir / "conversation.md"))
 
@@ -741,11 +757,11 @@ def cmd_restore(args):
         die("No raw transcript stored for %s (CHAT_MEMORY_KEEP_RAW was off)." % sid)
     cwd = args.cwd or e.get("cwd") or os.getcwd()
     dest = projects_dir() / project_slug(cwd) / ("%s.jsonl" % sid)
-    if dest.exists() and not args.force:
+    if io_path(dest).exists() and not args.force:
         print("Already available to Claude Code: %s" % dest)
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        shutil.copy2(io_path(src), io_path(dest))
         print("Restored %s → %s" % (sid, dest))
     print("Resume it with:  cd %s && claude --resume %s" % (_shell_quote(cwd), sid))
 
@@ -821,7 +837,7 @@ def cmd_stats(args):
         print("Span       : %s → %s" % (fmt_ts(dates[0])[:10], fmt_ts(dates[-1])[:10]))
     print("Disk       : %.1f MB" % (size / 1e6))
     print("Native transcripts still on disk: %d (Claude Code deletes these after cleanupPeriodDays)"
-          % sum(1 for e in s.values() if Path(e.get("source_transcript", "")).exists()))
+          % sum(1 for e in s.values() if e.get("source_transcript") and io_path(e["source_transcript"]).exists()))
 
 
 def git_sync(root: Path, quiet: bool = False):
