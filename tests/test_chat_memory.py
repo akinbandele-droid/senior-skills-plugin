@@ -153,6 +153,16 @@ class AutoSummaryTests(Store):
         self.assertTrue(self.index()["summarizer"]["ok"])
         self.assertNotIn("summary_error", self.index()["sessions"][sid])
 
+    def test_while_paused_replies_do_not_start_a_worker_each_time(self):
+        sid = "aaaa1111-0000-0000-0000-00000000000a"
+        f = self.transcript(sid, user_msgs=4)
+        self.run_cm("import")
+        self.run_cm("summarize", env={"FAKE_CLAUDE_MODE": "nologin"})
+        self.run_cm("hook", stdin=json.dumps({"hook_event_name": "Stop", "session_id": sid, "transcript_path": str(f)}),
+                    env={"CHAT_MEMORY_WORKER": "1", "CHAT_MEMORY_SUMMARY_EVERY": "1"})
+        self.assertFalse((self.mem / ".worker-queue").exists())
+        self.assertEqual(len(self.calls()), 1)
+
     def test_unusable_model_output_is_not_saved_and_backs_off(self):
         sid = "aaaa1111-0000-0000-0000-000000000006"
         self.transcript(sid)

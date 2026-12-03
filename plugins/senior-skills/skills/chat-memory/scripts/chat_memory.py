@@ -981,8 +981,29 @@ def git_sync(root: Path, quiet: bool = False):
         if not quiet:
             die("%s is not a git repository. See references/setup-and-sync.md." % root)
         return
+    # Network steps can take minutes (a first push of encrypted raw backups is tens of MB). Output goes to
+    # a file, not a pipe: on Windows a timeout kills only git itself, and helper processes that still hold
+    # a pipe open would make the wait hang until the upload finished anyway.
+    net_timeout = float(os.environ.get("CHAT_MEMORY_SYNC_TIMEOUT", "900"))
+
+    class _Result:
+        def __init__(self, code, err):
+            self.returncode, self.stderr = code, err
+
     def run(*cmd):
-        return subprocess.run(["git", "-C", str(root)] + list(cmd), capture_output=True, text=True, timeout=60)
+        timeout = net_timeout if cmd[0] in ("pull", "push", "fetch") else 120
+        with open(root / ".git" / "chat-memory-sync.err", "w+", encoding="utf-8", errors="replace") as err:
+            try:
+                code = subprocess.run(["git", "-C", str(root)] + list(cmd), stdin=subprocess.DEVNULL,
+                                      stdout=subprocess.DEVNULL, stderr=err, timeout=timeout).returncode
+            except subprocess.TimeoutExpired:
+                code = 124
+                err.write("\ntimed out after %ds" % timeout)
+            except OSError as exc:
+                code = 127
+                err.write(str(exc))
+            err.seek(0)
+            return _Result(code, err.read())
     _ensure_gitignore(root)
     run("add", "-A")
     run("commit", "-q", "-m", "chat-memory sync %s" % _dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
@@ -991,6 +1012,9 @@ def git_sync(root: Path, quiet: bool = False):
     if not quiet:
         print("pull: %s" % ("ok" if pull.returncode == 0 else pull.stderr.strip()))
         print("push: %s" % ("ok" if push.returncode == 0 else push.stderr.strip()))
+    elif pull.returncode or push.returncode:
+        log(root, "sync problem: pull=%d push=%d %s" % (pull.returncode, push.returncode,
+                                                       _short((push.stderr or pull.stderr).strip(), 200)))
     # A pulled index may lack sessions archived only here; rebuild entries from disk if needed.
     _reconcile_index(root)
 
@@ -1676,7 +1700,11 @@ def _hook_kick_worker(root: Path, sid, event: str) -> bool:
         return _spawn_worker(root, event)
     if not sid:
         return False
-    e = load_index(root)["sessions"].get(sid, {})
+    index = load_index(root)
+    e = index["sessions"].get(sid, {})
+    if event == "Stop" and (index.get("summarizer") or {}).get("ok") is False \
+            and _ts_age_hours(e.get("summary_attempted", "")) < 0.5:
+        return False  # summaries are paused (e.g. CLI not signed in): don't retry after every reply
     if event in ("SessionEnd", "PreCompact"):
         want = (summaries_enabled() and _needs_summary(e, forced=True)) or key_path().exists() or (event == "SessionEnd" and autosync)
     elif event == "Stop":
