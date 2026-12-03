@@ -8,7 +8,7 @@ principles) plus `references/` files loaded on demand for depth.
 > These auto-trigger when a task matches, or invoke one explicitly with
 > `/<skill-name>`. They live in `~/.claude/skills/`.
 
-## The skills (26)
+## The skills (27)
 
 ### Build & engineer
 
@@ -150,7 +150,7 @@ Authorized testing of *mobile apps* (iOS/Android) — static + dynamic analysis,
 interception, local data/secrets, platform controls, backend. (Authorization-gated.)
 **References:** methodology · android · ios · reporting
 
-### Memory & continuity
+### Memory, continuity & efficiency
 
 #### 🧠 chat-memory
 Permanent, searchable memory of every Claude Code session — recall details of any past
@@ -158,6 +158,14 @@ conversation no matter how old and resume it instantly (in-chat brief or native
 `claude --resume`, even after Claude Code's 30-day cleanup). Plugin hooks archive sessions
 automatically; a stdlib-only script searches, shows, resumes, restores, summarizes, and syncs.
 **References:** storage-and-hooks · writing-summaries · setup-and-sync
+
+#### 🧭 model-router
+Match every task to the best-suited model and effort — Haiku for lookups, bulk reading and
+mechanical edits; Sonnet for everyday implementation; Opus for architecture, hard debugging and
+security; Fable only on request or escalation. Ships four tiered subagents (`quick-worker`,
+`standard-worker`, `deep-reasoner`, `frontier-reasoner`), a per-prompt routing hint, an
+escalation ladder, and a per-model token/cost usage report to measure savings.
+**References:** routing-rubric · model-catalog · setup-and-tuning
 
 ## How they fit together
 
@@ -206,8 +214,9 @@ automatically; a stdlib-only script searches, shows, resumes, restores, summariz
   live target — `pentest` (systems/networks/cloud), `web-pentest` (web apps),
   `api-pentest` (REST/GraphQL/gRPC), `mobile-pentest` (iOS/Android). Review, defense,
   governance, and offensive testing reinforce each other.
-- **Continuity:** `chat-memory` sits underneath everything — any skill's work can be recalled,
-  summarized, and resumed in a later session.
+- **Continuity & efficiency:** `chat-memory` sits underneath everything — any skill's work can be
+  recalled, summarized, and resumed in a later session — and `model-router` decides which model
+  tier does each piece of that work, so quality goes where it matters and tokens aren't wasted.
 - Each `SKILL.md` ends with a **Related skills** section pointing to its neighbors.
 
 ## Shared principles across all skills
