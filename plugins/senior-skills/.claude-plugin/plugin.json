@@ -1,7 +1,7 @@
 {
   "name": "senior-skills",
-  "version": "1.1.0",
-  "description": "A suite of 25 senior-level skills spanning the full software lifecycle: engineering, data & databases, AI, three flavors of design, DevOps, QA and advanced testing, technical writing, and a complete security discipline (review, cloud security, SOC/blue-team, GRC, incident response, OSINT recon, and authorized pentesting of web/API/mobile). Each skill is a lean SKILL.md plus on-demand reference files, cross-linked into one coherent system.",
+  "version": "1.2.0",
+  "description": "A suite of 26 senior-level skills spanning the full software lifecycle: engineering, data & databases, AI, three flavors of design, DevOps, QA and advanced testing, technical writing, and a complete security discipline (review, cloud security, SOC/blue-team, GRC, incident response, OSINT recon, and authorized pentesting of web/API/mobile), plus chat-memory: hooks that archive every session permanently so Claude can recall and resume any past conversation. Each skill is a lean SKILL.md plus on-demand reference files, cross-linked into one coherent system.",
   "author": {
     "name": "Nexora"
   },
@@ -26,6 +26,9 @@
     "incident-response",
     "grc",
     "soc",
-    "osint"
+    "osint",
+    "memory",
+    "chat-history",
+    "resume"
   ]
 }

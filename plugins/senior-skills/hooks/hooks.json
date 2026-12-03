@@ -1,0 +1,49 @@
+{
+  "description": "chat-memory: archive every Claude Code session permanently and remind Claude of recent sessions at startup.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionStart || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionStart",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event Stop || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event Stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event PreCompact || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event PreCompact",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionEnd || python \"${CLAUDE_PLUGIN_ROOT}/skills/chat-memory/scripts/chat_memory.py\" hook --event SessionEnd",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -8,7 +8,7 @@ principles) plus `references/` files loaded on demand for depth.
 > These auto-trigger when a task matches, or invoke one explicitly with
 > `/<skill-name>`. They live in `~/.claude/skills/`.
 
-## The skills (25)
+## The skills (26)
 
 ### Build & engineer
 
@@ -150,6 +150,15 @@ Authorized testing of *mobile apps* (iOS/Android) — static + dynamic analysis,
 interception, local data/secrets, platform controls, backend. (Authorization-gated.)
 **References:** methodology · android · ios · reporting
 
+### Memory & continuity
+
+#### 🧠 chat-memory
+Permanent, searchable memory of every Claude Code session — recall details of any past
+conversation no matter how old and resume it instantly (in-chat brief or native
+`claude --resume`, even after Claude Code's 30-day cleanup). Plugin hooks archive sessions
+automatically; a stdlib-only script searches, shows, resumes, restores, summarizes, and syncs.
+**References:** storage-and-hooks · writing-summaries · setup-and-sync
+
 ## How they fit together
 
 ```
@@ -197,6 +206,8 @@ interception, local data/secrets, platform controls, backend. (Authorization-gat
   live target — `pentest` (systems/networks/cloud), `web-pentest` (web apps),
   `api-pentest` (REST/GraphQL/gRPC), `mobile-pentest` (iOS/Android). Review, defense,
   governance, and offensive testing reinforce each other.
+- **Continuity:** `chat-memory` sits underneath everything — any skill's work can be recalled,
+  summarized, and resumed in a later session.
 - Each `SKILL.md` ends with a **Related skills** section pointing to its neighbors.
 
 ## Shared principles across all skills
