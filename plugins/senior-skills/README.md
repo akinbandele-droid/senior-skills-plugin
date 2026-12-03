@@ -157,6 +157,9 @@ Permanent, searchable memory of every Claude Code session — recall details of 
 conversation no matter how old and resume it instantly (in-chat brief or native
 `claude --resume`, even after Claude Code's 30-day cleanup). Plugin hooks archive sessions
 automatically; a stdlib-only script searches, shows, resumes, restores, summarizes, and syncs.
+A background worker writes automatic summaries (Haiku via your signed-in `claude` CLI), keeps
+optional encrypted (GnuPG) copies of raw transcripts for safe syncing, and claude.ai chat exports can
+be imported (`import-claude-ai`).
 **References:** storage-and-hooks · writing-summaries · setup-and-sync
 
 #### 🧭 model-router

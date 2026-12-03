@@ -29,7 +29,10 @@ the memory store (default `~/.claude/chat-memory/`, or `$CHAT_MEMORY_DIR`) and r
 `conversation.md` (secrets redacted). At startup the hook also back-fills any session that ended
 without a clean exit and injects a short list of this project's recent sessions into context.
 Claude Code itself deletes transcripts after `cleanupPeriodDays` (30 by default); the archive does
-not. Details: `references/storage-and-hooks.md`.
+not. A background worker the hooks start also writes **automatic summaries** (a cheap model via the
+user's own `claude` CLI, no tools) and, if a backup key exists, **encrypted copies of the raw
+transcripts**, then syncs. Chats from claude.ai (web, desktop Chat tab, phone) can be added from a
+data export. Details: `references/storage-and-hooks.md`.
 
 ## The command
 
@@ -47,6 +50,9 @@ CM="python3 <this-skill-dir>/scripts/chat_memory.py"   # use `python` on Windows
 | Resume a session | `$CM resume [<ref>]` (default: the last *other* session in this project) |
 | Native resume of an old session | `$CM restore <ref>` → then `claude --resume <id>` from that project folder |
 | Save a summary | `$CM save-summary [<ref>] --title "…" < summary.md` (default ref: current session) |
+| Summaries now | `$CM summarize` (pending sessions) · `$CM summarize <ref>` · `--imports` to include claude.ai chats |
+| Add claude.ai chats | `$CM import-claude-ai <export.zip \| folder \| conversations.json>` |
+| Encrypted raw backup | `$CM backup-key init` (once) · `$CM backup-key status` · `$CM raw-backup` (normally automatic) |
 | Organise / delete | `$CM tag <ref> t1 t2` · `$CM forget <ref> --yes` |
 | Housekeeping | `$CM import` (back-fill all existing transcripts) · `$CM stats` · `$CM sync` · `$CM whoami` |
 
@@ -75,8 +81,18 @@ Write a summary using the template in `references/writing-summaries.md` (goal, d
 reasons, facts learned, files/branches/PRs, open threads, next steps) and pipe it to
 `save-summary`. Re-saving replaces the previous summary, so keep it cumulative. Give it a clear
 `--title`. Do this unprompted when a session produced decisions or unfinished work worth resuming.
+Automatic summaries fill in for sessions nobody summarised; yours (marked *manual*) are better —
+they know what mattered — and are never overwritten by the automatic ones.
 
-### 4. Manage
+### 4. Bring in claude.ai chats
+Chats held by claude.ai (website, desktop Chat tab, phone apps) are not on disk. The user exports
+them: claude.ai → **Settings → Privacy → Export data**; an email link delivers a zip. Once *they*
+have downloaded it, run `import-claude-ai <zip>`. They become sessions with ids `claudeai-…` in
+project `claude.ai` (search covers them; `restore` does not apply). Re-import a newer export any
+time; unchanged chats are skipped. Summarising them is opt-in (`summarize --imports`) because an
+export can hold hundreds of chats.
+
+### 5. Manage
 Tag sessions on request (`tag`). **Forget** only when the user explicitly asks, and confirm which
 session first — deletion is permanent. For memory across machines or ephemeral cloud sessions,
 see `references/setup-and-sync.md` (private git repo + `sync`).
@@ -91,12 +107,16 @@ see `references/setup-and-sync.md` (private git repo + `sync`).
   something recalled.
 - **Privacy by default.** The store is local and private (dir mode 0700, rendered text redacted).
   The raw transcript copy is *not* redacted (it's needed for `restore`) — never paste it anywhere
-  external, and honour "forget that" requests.
+  external, and honour "forget that" requests. It leaves the machine only encrypted. **Never print,
+  read out or paste the backup key file**; tell the user where it is so *they* can store a copy.
+- **Automatic summaries need the CLI signed in.** If `stats` or the startup note says summaries are
+  paused, tell the user why (usually: run `claude auth login` once in a terminal).
 - **Keep startup cheap.** The startup note is a short index; load details on demand.
 
 ## Limits (say these honestly when relevant)
 - Covers **Claude Code** sessions (CLI, desktop, IDE, cloud) on machines where the plugin's hooks
-  run. It cannot read chats held only in the claude.ai / mobile chat apps.
+  run. Chats held only by claude.ai / the mobile chat apps arrive only through an export
+  (`import-claude-ai`), as a snapshot — re-import to refresh.
 - Sessions from before installation are recoverable only while Claude Code still has them on disk
   — run `import` once right after installing.
 - Cloud sessions run in throwaway containers: without a synced `CHAT_MEMORY_DIR`, their memory is

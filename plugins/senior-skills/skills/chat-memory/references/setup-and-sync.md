@@ -84,3 +84,46 @@ private, restrict who can access it, and prefer `CHAT_MEMORY_KEEP_RAW=0` if you 
 | Hook seems slow on a huge session | Raise the Stop hook timeout; unchanged transcripts are skipped instantly, so cost is only paid when the session grows. |
 
 Run any command with `--help` for its options.
+
+## Automatic summaries: sign in the CLI once
+
+Summaries are written by your own `claude` CLI in print mode (Haiku, no tools), so it must be signed
+in — even if you normally use Claude Code through the desktop app, which signs in on its own. Run once
+in a terminal:
+
+```bash
+claude auth login
+claude auth status        # should say "loggedIn": true
+```
+
+Until then summaries are *paused*, not lost: they are written at the next run after you sign in
+(also after a plan lapse and renewal). Check with `chat_memory.py stats`. Turn the feature off with
+`CHAT_MEMORY_AUTO_SUMMARY=0`. Each summary is one short Haiku call on your plan.
+
+## Encrypted raw-transcript backups
+
+Synced stores never contain plain `transcript.jsonl` files (the default `.gitignore` excludes them;
+files a store already tracked stay tracked). To still be able to `restore` a session on another
+computer, create a key once:
+
+```bash
+python <skill>/scripts/chat_memory.py backup-key init     # creates ~/.claude/chat-memory.key
+```
+
+The worker then keeps `sessions/<id>/raw/part-*.gpg` up to date (GnuPG AES-256 with zlib; Git for
+Windows ships `gpg`). **Store a copy of the key file in your password manager** — without it the
+pieces cannot be read, and Claude will never print it. On the other computer, put the key file at the
+same path, pull the store, and `restore <id>` decrypts and verifies the transcript first.
+
+## Chats from claude.ai (web, desktop Chat tab, phone)
+
+Those chats live on Anthropic's servers, not on disk. Export them: claude.ai → Settings → Privacy →
+**Export data**; download the zip from the email link, then:
+
+```bash
+python <skill>/scripts/chat_memory.py import-claude-ai ~/Downloads/data-....zip
+```
+
+Each chat becomes a searchable session (`claudeai-<uuid>`, project `claude.ai`). It is a snapshot:
+import a newer export later to add new chats; unchanged ones are skipped. Attachments are listed by
+name only. `summarize --imports` writes summaries for them if you want (it uses your plan).

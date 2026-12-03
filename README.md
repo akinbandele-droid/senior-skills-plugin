@@ -24,7 +24,10 @@ See `plugins/senior-skills/README.md` for the full index and how they fit togeth
 > `chat-memory` ships **hooks** (`plugins/senior-skills/hooks/hooks.json`) that archive every
 > Claude Code session to `~/.claude/chat-memory/` automatically (needs Python 3.8+). After
 > installing, run its `import` command once to capture existing sessions — see
-> `plugins/senior-skills/skills/chat-memory/references/setup-and-sync.md`.
+> `plugins/senior-skills/skills/chat-memory/references/setup-and-sync.md`. It also writes automatic
+> summaries (sign the `claude` CLI in once: `claude auth login`), can keep encrypted copies of raw
+> transcripts for syncing (`backup-key init`), and imports claude.ai chat exports (`import-claude-ai`).
+> Tests: `python -m unittest discover -s tests`.
 >
 > `model-router` ships **four subagents** (`plugins/senior-skills/agents/`: `quick-worker` = Haiku,
 > `standard-worker` = Sonnet, `deep-reasoner` = Opus, `frontier-reasoner` = Fable) and a prompt
