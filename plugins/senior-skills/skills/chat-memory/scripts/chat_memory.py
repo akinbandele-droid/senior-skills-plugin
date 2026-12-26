@@ -53,7 +53,12 @@ import time
 import zipfile
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
+
+# Windows opens a new console window for every console program (git, gpg, claude, icacls) started by a process that has
+# no console of its own, as the background worker had. CREATE_NO_WINDOW gives the program a hidden console instead,
+# which whatever it starts in turn (gpg-agent, git-remote-https) inherits. 0 = no flags on other systems.
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 # --------------------------------------------------------------------------- paths
 
@@ -995,7 +1000,8 @@ def git_sync(root: Path, quiet: bool = False):
         with open(root / ".git" / "chat-memory-sync.err", "w+", encoding="utf-8", errors="replace") as err:
             try:
                 code = subprocess.run(["git", "-C", str(root)] + list(cmd), stdin=subprocess.DEVNULL,
-                                      stdout=subprocess.DEVNULL, stderr=err, timeout=timeout).returncode
+                                      stdout=subprocess.DEVNULL, stderr=err, timeout=timeout,
+                                      creationflags=NO_WINDOW).returncode
             except subprocess.TimeoutExpired:
                 code = 124
                 err.write("\ntimed out after %ds" % timeout)
@@ -1182,7 +1188,8 @@ def summarize_session(root: Path, sid: str) -> str:
                    "--disable-slash-commands", "--output-format", "json",
                    "--system-prompt", "You summarise archived chat transcripts. Follow the instructions in the message."],
             input=_summary_input(root, sid, e), capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=float(os.environ.get("CHAT_MEMORY_SUMMARY_TIMEOUT", "240")), env=_summariser_env(), cwd=str(root))
+            timeout=float(os.environ.get("CHAT_MEMORY_SUMMARY_TIMEOUT", "240")), env=_summariser_env(), cwd=str(root),
+            creationflags=NO_WINDOW)
         out = (proc.stdout or "").strip()
         result = {}
         for line in reversed(out.splitlines()):  # the JSON result is the last JSON line
@@ -1443,7 +1450,7 @@ def _gpg(data: bytes, encrypt: bool) -> bytes:
            "--passphrase-file", str(key_path())]
     cmd += ["--symmetric", "--cipher-algo", "AES256", "--compress-algo", "ZLIB", "-z", "6", "-o", "-"] if encrypt \
         else ["--decrypt", "-o", "-"]
-    proc = subprocess.run(cmd, input=data, capture_output=True, timeout=600)
+    proc = subprocess.run(cmd, input=data, capture_output=True, timeout=600, creationflags=NO_WINDOW)
     if proc.returncode != 0:
         raise RuntimeError("gpg failed: %s" % _short(proc.stderr.decode("utf-8", "replace"), 300))
     return proc.stdout
@@ -1540,7 +1547,7 @@ def _restrict_to_user(path: Path) -> bool:
         try:
             user = os.environ.get("USERNAME") or getpass.getuser()
             r = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", "%s:F" % user],
-                               capture_output=True, text=True, timeout=30)
+                               capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
             return r.returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False
@@ -1660,7 +1667,7 @@ def _spawn_worker(root: Path, reason: str) -> bool:
     cmd = [sys.executable, os.path.abspath(__file__), "worker", "--reason", reason]
     kw = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True, cwd=str(root))
     if os.name == "nt":
-        base = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        base = NO_WINDOW | 0x00000200  # hidden console (not DETACHED_PROCESS: see NO_WINDOW) | CREATE_NEW_PROCESS_GROUP
         for extra in (0x01000000, 0):    # CREATE_BREAKAWAY_FROM_JOB first; some job objects forbid it
             try:
                 subprocess.Popen(cmd, creationflags=base | extra, **kw)
