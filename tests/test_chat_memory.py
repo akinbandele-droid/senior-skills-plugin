@@ -5,6 +5,7 @@ Each test gets its own temporary Claude home and memory store; the `claude` CLI 
 tests/fake_claude.py, so nothing is sent anywhere and no sign-in is needed. The raw-backup tests use
 the real GnuPG and are skipped if it is not installed.
 """
+import ast
 import json
 import os
 import shutil
@@ -331,6 +332,32 @@ class SyncIgnoreTests(Store):
         self.assertIn("conversation.md", files)
         self.assertNotIn("transcript.jsonl", files)
         self.assertNotIn("worker.log", files)
+
+
+class HiddenWindowsTest(unittest.TestCase):
+    """The background worker must not pop up console windows on Windows (one per git/gpg/claude call)."""
+
+    def test_every_started_program_is_hidden(self):
+        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and isinstance(n.func.value, ast.Name) and n.func.value.id == "subprocess"
+                 and n.func.attr in ("run", "Popen", "call", "check_call", "check_output")]
+        self.assertGreaterEqual(len(calls), 5)
+        for c in calls:
+            names = {k.arg for k in c.keywords}
+            # start_new_session marks the branch that runs on Linux/macOS only
+            self.assertTrue(names & {"creationflags", "start_new_session"}, "line %d has no creationflags" % c.lineno)
+
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_worker_gets_a_hidden_console_not_none(self):
+        seen = []
+        real, cm.subprocess.Popen = cm.subprocess.Popen, lambda cmd, **kw: seen.append(kw["creationflags"])
+        try:
+            self.assertTrue(cm._spawn_worker(REPO, "test"))
+        finally:
+            cm.subprocess.Popen = real
+        self.assertTrue(seen[0] & 0x08000000, "CREATE_NO_WINDOW")
+        self.assertFalse(seen[0] & 0x00000008, "DETACHED_PROCESS makes Windows ignore CREATE_NO_WINDOW")
 
 
 if __name__ == "__main__":
